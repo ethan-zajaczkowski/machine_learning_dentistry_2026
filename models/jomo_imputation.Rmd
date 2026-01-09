@@ -1,0 +1,56 @@
+---
+title: "jomo_imputation"
+output: html_document
+date: "2025-09-16"
+---
+
+```{r setup, include=FALSE}
+library(jomo)
+library(readr)
+
+df = read.csv("imputed_exam_level_mice_single_imputation.csv")
+df = head(df, 100)
+```
+
+```{r}
+ 
+# Define your level-1 (tooth-level) missing variables
+tooth_missing_cols <- c("t17_db_bleeding", "t17_b_bleeding", "t17_mb_bleeding", 
+                        "t17_dp_bleeding", "t17_p_bleeding", "t17_mp_bleeding",
+                        # Add all your tooth-level columns that have missing data
+                        "pct_of_plaque_sites")
+
+# Define your level-2 (patient-level) missing variables  
+patient_missing_cols <- c("occupation", "tobacco_user", "past_periodontal_treatment")
+
+# Define complete variables for predictors
+tooth_complete_cols <- c("research_id")  # Add any complete tooth-level variables
+patient_complete_cols <- c("gender", "active")  # Add complete patient-level variables
+
+# Set up JOMO data frames (following your professor's pattern)
+Y.jomo.l1miss <- data.frame(df[, tooth_missing_cols])
+Y.jomo.l2miss <- data.frame(df[, patient_missing_cols])
+
+X.jomo.l1complete <- data.frame(df[, tooth_complete_cols])
+X.jomo.l2complete <- data.frame(df[, patient_complete_cols])
+
+# Add intercept terms
+X.jomo.l1complete$const <- 1
+X.jomo.l2complete$const <- 1
+
+# Run JOMO imputation
+set.seed(1234)
+start.time <- Sys.time()
+
+jomo.result <- jomo(Y = Y.jomo.l1miss, Y2 = Y.jomo.l2miss,
+                    X = X.jomo.l1complete, X2 = X.jomo.l2complete,
+                    clus = df$research_id, 
+                    nburn = 1000, nbetween = 500, nimp = 5)
+
+end.time <- Sys.time()
+print(end.time - start.time)
+
+# Extract first imputation
+imputed_data <- jomo.result[jomo.result$Imputation == 1, ]
+```
+
